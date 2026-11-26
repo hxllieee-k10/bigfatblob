@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F8F3F1">
+
+    <title>Our Memories — photobooth.</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/gallery.css">
+</head>
+
+<body class="gallery-page">
+
+<header class="navbar">
+    <a href="../index.html" class="logo">photo<span>booth.</span></a>
+
+    <nav class="nav-links" id="navLinks">
+        <a href="../index.html" class="nav-link">Home</a>
+        <a href="templates.html" class="nav-link">Setup</a>
+        <a href="studio.html" class="nav-link">Studio</a>
+        <a href="gallery.html" class="nav-link active">Wall</a>
+    </nav>
+</header>
+
+<main class="wall-main">
+
+    <section class="wall-intro">
+        <span class="wall-eyebrow">PCGHS STEM CLUB</span>
+        <h1>Our little memories.</h1>
+        <p>A collection of moments worth keeping.</p>
+
+        <div class="wall-counter">
+            <span id="stripCount">0</span>
+            <span>memories on the wall</span>
+        </div>
+    </section>
+
+    <div class="wall-decoration wall-decoration-one">✳</div>
+    <div class="wall-decoration wall-decoration-two">✧</div>
+    <div class="wall-decoration wall-decoration-three">♡</div>
+
+    <section id="galleryGrid" class="memory-wall" aria-label="Saved photostrips"></section>
+
+    <section id="emptyState" class="empty-state" hidden>
+        <div class="empty-illustration">
+            <span>photobooth.</span>
+            <small>PCGHS STEM CLUB</small>
+            <div class="empty-photo-placeholder"><span>✳</span></div>
+        </div>
+
+        <h2>A little space for memories.</h2>
+        <p>Your photostrips will appear here once you create them.</p>
+
+        <a href="templates.html" class="wall-create-button">
+            Create your first strip
+        </a>
+    </section>
+
+    <footer class="wall-footer">
+        <span>little moments, forever memories.</span>
+        <span>photobooth. — PCGHS STEM CLUB</span>
+    </footer>
+
+</main>
+
+<!-- PHOTO VIEWER -->
+
+<div id="stripModal" class="strip-modal" aria-hidden="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+
+    <div class="modal-content" id="modalContent" role="dialog" aria-modal="true" aria-label="Photostrip details">
+
+        <button id="closeModal" class="modal-close" aria-label="Close">×</button>
+
+        <div class="flip-hint">TAP FLIP TO TURN YOUR MEMORY AROUND</div>
+
+        <!-- PHOTOSTRIP -->
+
+        <div class="modal-photo-area">
+
+            <div class="flip-card" id="flipCard">
+
+                <div class="flip-card-inner">
+
+                    <!-- FRONT -->
+
+                    <div class="flip-card-front">
+                        <img id="modalImage" src="" alt="Selected photostrip">
+                    </div>
+
+                    <!-- BACK -->
+
+                    <div class="flip-card-back">
+
+                        <div class="back-brand">
+                            <span class="back-wordmark">photo<span>booth.</span></span>
+                            <small>PCGHS STEM CLUB</small>
+                        </div>
+
+                        <div class="back-message-area">
+                            <h2 id="backPreviewName"></h2>
+                            <p id="backPreviewMessage"></p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FLIP BUTTON -->
+
+        <button id="modalFlip" class="flip-button" type="button">
+            <span>↻</span> Flip photostrip
+        </button>
+
+        <!-- FRONT-SIDE INFORMATION -->
+
+        <div class="modal-info">
+            <span class="modal-label">A LITTLE MEMORY</span>
+            <p id="modalDate"></p>
+        </div>
+
+        <!-- BACK-SIDE PERSONALISATION -->
+
+        <section class="back-editor">
+
+            <div class="back-editor-heading">
+                <strong>Personalise the back</strong>
+                <span>OPTIONAL</span>
+            </div>
+
+            <label for="backName">Display name</label>
+
+            <input
+                id="backName"
+                type="text"
+                maxlength="35"
+                placeholder="e.g. halliekwan"
+                autocomplete="off"
+            >
+
+            <label for="backMessage">Your message</label>
+
+            <textarea
+                id="backMessage"
+                maxlength="120"
+                rows="3"
+                placeholder="Write a little note..."
+            ></textarea>
+
+            <button id="saveBackDetails" class="save-back-button" type="button">
+                Save personalisation
+            </button>
+
+            <p id="backSaveStatus" class="back-save-status" aria-live="polite"></p>
+
+        </section>
+
+        <!-- FRONT-SIDE ACTIONS -->
+
+        <div class="modal-actions">
+
+            <button id="modalDownload" class="modal-action" type="button">
+                <span class="action-icon">↓</span>
+                <span>Save</span>
+            </button>
+
+            <button id="modalShare" class="modal-action" type="button">
+                <span class="action-icon">↗</span>
+                <span>Share</span>
+            </button>
+
+            <button id="modalDelete" class="modal-action delete-action" type="button">
+                <span class="action-icon">⌫</span>
+                <span>Delete</span>
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- DELETE CONFIRMATION -->
+
+<div id="deleteModal" class="delete-modal" aria-hidden="true">
+    <div class="delete-backdrop" id="deleteBackdrop"></div>
+
+    <div class="delete-content">
+
+        <span class="delete-symbol">✳</span>
+
+        <h2>Remove this memory?</h2>
+
+        <p>This will permanently remove the photostrip from the wall.</p>
+
+        <div class="delete-buttons">
+            <button id="cancelDelete" type="button">Keep it</button>
+            <button id="confirmDelete" type="button">Delete memory</button>
+        </div>
+
+    </div>
+</div>
+
+
+<footer class="gallery-footer">
+    <span>photobooth.</span>
+    <span>PCGHS STEM CLUB</span>
+</footer>
+
+<script src="../js/app.js"></script>
+<script src="../js/gallery.js"></script>
+
+</body>
+</html>
