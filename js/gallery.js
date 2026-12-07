@@ -42,6 +42,22 @@
     const confirmDelete = document.getElementById("confirmDelete");
     const deleteBackdrop = document.getElementById("deleteBackdrop");
 
+    /* CLOUDFLARE TURNSTILE */
+
+const shareVerification =
+    document.getElementById("shareVerification");
+
+const turnstileWidget =
+    document.getElementById("turnstileWidget");
+
+const shareVerificationStatus =
+    document.getElementById("shareVerificationStatus");
+
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGWsKHOvVekHcJ-x";
+
+let turnstileWidgetId = null;
+let shareInProgress = false;
+
     let db = null;
     let strips = [];
     let currentStrip = null;
@@ -762,58 +778,123 @@
         }
     }
 
-    downloadButton.addEventListener("click", saveImage);
+  downloadButton.addEventListener("click", saveImage);
+shareButton.addEventListener("click", openShareVerification);
+    
 
-    /* SHARE IMAGE */
+/* SHARE VERIFICATION */
 
-    async function shareImage() {
-        if (!currentStrip) return;
+function openShareVerification() {
+    if (!currentStrip || shareInProgress) return;
 
-        try {
-            const blob = await getCurrentSideBlob();
-
-            const side = showingBack ? "back" : "front";
-
-            const file = new File(
-                [blob],
-                "photobooth-memory-" + side + ".png",
-                { type: "image/png" }
-            );
-
-            if (
-                navigator.canShare &&
-                navigator.canShare({ files: [file] })
-            ) {
-                await navigator.share({
-                    title: "My photobooth memory",
-                    files: [file]
-                });
-
-            } else if (navigator.share) {
-                await navigator.share({
-                    title: "My photobooth memory",
-                    text: "A little memory from our photobooth."
-                });
-
-            } else {
-                alert(
-                    "Sharing isn't supported here. You can save the image instead."
-                );
-            }
-
-        } catch (error) {
-            if (error.name !== "AbortError") {
-                console.error("Share failed:", error);
-
-                alert(
-                    "Unable to share this image. Please try saving it instead."
-                );
-            }
-        }
+    if (!window.turnstile) {
+        alert("Security verification is unavailable. Please refresh the page.");
+        return;
     }
 
-    shareButton.addEventListener("click", shareImage);
+    shareVerification.hidden = false;
+    shareVerificationStatus.textContent =
+        "Please complete the security check.";
 
+    if (turnstileWidgetId !== null) {
+        window.turnstile.reset(turnstileWidgetId);
+        return;
+    }
+
+    turnstileWidgetId = window.turnstile.render(
+        "#turnstileWidget",
+        {
+            sitekey: TURNSTILE_SITE_KEY,
+            action: "share",
+
+            callback: function (token) {
+                shareImage(token);
+            },
+
+            "expired-callback": function () {
+                shareVerificationStatus.textContent =
+                    "Verification expired. Please try again.";
+            },
+
+            "error-callback": function () {
+                shareVerificationStatus.textContent =
+                    "Verification failed. Please try again.";
+            }
+        }
+    );
+}
+
+/* SHARE IMAGE */
+
+async function shareImage(turnstileToken) {
+    if (!currentStrip || shareInProgress) return;
+
+    shareInProgress = true;
+    shareVerificationStatus.textContent = "Creating your share link...";
+
+    try {
+        if (
+            typeof currentStrip.image !== "string" ||
+            !currentStrip.image.startsWith("data:image/")
+        ) {
+            throw new Error("Photostrip image is unavailable.");
+        }
+
+        const { data, error } =
+            await window.photoboothSupabase.functions.invoke(
+                "create-share",
+                {
+                    body: {
+                        imageDataUrl: currentStrip.image,
+                        caption: currentStrip.caption || null,
+                        turnstileToken: turnstileToken
+                    }
+                }
+            );
+
+        if (error) throw error;
+
+        if (!data || !data.success || !data.shareToken) {
+            throw new Error(
+                data?.error || "Could not create share link."
+            );
+        }
+
+        const shareUrl = new URL(
+            "shared.html",
+            window.location.href
+        );
+
+        shareUrl.searchParams.set("token", data.shareToken);
+
+        const link = shareUrl.href;
+
+        try {
+            await navigator.clipboard.writeText(link);
+            alert("Your share link has been copied!");
+        } catch {
+            prompt("Copy your photobooth share link:", link);
+        }
+
+        shareVerification.hidden = true;
+        shareVerificationStatus.textContent = "";
+
+        window.turnstile.reset(turnstileWidgetId);
+
+    } catch (error) {
+        console.error("Share link creation failed:", error);
+
+        shareVerificationStatus.textContent =
+            error.message || "Unable to create your share link.";
+
+        if (turnstileWidgetId !== null) {
+            window.turnstile.reset(turnstileWidgetId);
+        }
+
+    } finally {
+        shareInProgress = false;
+    }
+}
     /* DELETE CONFIRMATION */
 
     function showDeleteConfirmation() {
@@ -860,6 +941,8 @@
             );
         };
     });
+
+ 
 
     /* INITIALISE */
 
